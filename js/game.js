@@ -52,9 +52,11 @@ class MagmaGame {
     this.channelSpawnTimer = 0;
 
     this.cisterns = [
-      { x: 160, y: 78, w: 120, h: 48, fill: 0.65 },
-      { x: 680, y: 72, w: 130, h: 48, fill: 0.8 }
+      { x: 160, y: 78, w: 120, h: 48, fill: 0.25 },
+      { x: 680, y: 72, w: 130, h: 48, fill: 0.25 }
     ];
+
+    this.cisternParcels = [];
 
     this.handleResize = this.handleResize.bind(this);
     this.loop = this.loop.bind(this);
@@ -214,12 +216,46 @@ class MagmaGame {
         }
         if (parcel.t >= 1) {
           pump.parcels.splice(i, 1);
+          // Launch parcel from pump outlet toward the cistern's target area
+          const cosA = Math.cos(pump.angle);
+          const sinA = Math.sin(pump.angle);
+          const tipOffset = pump.length / 2 - 8;
+          const startX = pump.x + tipOffset * cosA;
+          const startY = pump.y + tipOffset * sinA;
           if (cistern) {
-            cistern.fill = Math.min(1, cistern.fill + 0.035);
+            this.cisternParcels.push({
+              x: startX,
+              y: startY,
+              r: parcel.r,
+              cisternIndex: index
+            });
           }
         }
       }
     });
+
+    // Move parcels into the cistern target area to increase filling progress
+    for (let i = this.cisternParcels.length - 1; i >= 0; i--) {
+      const cp = this.cisternParcels[i];
+      const cistern = this.cisterns[cp.cisternIndex];
+      if (!cistern) {
+        this.cisternParcels.splice(i, 1);
+        continue;
+      }
+      const targetX = cistern.x + cistern.w / 2;
+      const targetY = cistern.y + cistern.h + 6;
+      const dx = targetX - cp.x;
+      const dy = targetY - cp.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 10) {
+        this.cisternParcels.splice(i, 1);
+        cistern.fill = Math.min(1, cistern.fill + 0.05);
+      } else {
+        const speed = 220;
+        cp.x += (dx / dist) * speed * dt;
+        cp.y += (dy / dist) * speed * dt;
+      }
+    }
 
     // Keep vessel within playable lava tube bounds
     const r = this.vessel.radius;
@@ -302,9 +338,18 @@ class MagmaGame {
     // 3. Underground water channels
     this.renderWaterChannels(ctx, w, h);
 
-    // 4. Upper cisterns
+    // 4. Upper cisterns & in-flight target parcels
     for (const cistern of this.cisterns) {
       this.renderCistern(ctx, cistern);
+    }
+    for (const cp of this.cisternParcels) {
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, cp.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#4dd0e1";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#e0f7fa";
+      ctx.stroke();
     }
 
     // 5. Archimedes screw-pumps
@@ -404,17 +449,50 @@ class MagmaGame {
 
   renderCistern(ctx, cistern) {
     const { x, y, w, h, fill } = cistern;
+    const pct = Math.round(fill * 100);
+
     // Stone/bronze basin
     ctx.fillStyle = "#2b2326";
-    ctx.strokeStyle = "#d49b54";
+    ctx.strokeStyle = pct >= 100 ? "#4dd0e1" : "#d49b54";
     ctx.lineWidth = 2.5;
     ctx.fillRect(x, y, w, h);
     ctx.strokeRect(x, y, w, h);
 
-    // Water inside cistern
+    // Water level inside cistern
     const waterH = (h - 8) * fill;
-    ctx.fillStyle = "rgba(38, 198, 218, 0.78)";
+    ctx.fillStyle = "rgba(38, 198, 218, 0.82)";
     ctx.fillRect(x + 4, y + h - 4 - waterH, w - 8, waterH);
+
+    // Target fill line (100% mark)
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = "rgba(255, 224, 178, 0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + 6);
+    ctx.lineTo(x + w - 4, y + 6);
+    ctx.stroke();
+    ctx.restore();
+
+    // Clearly visible target entry area at bottom center
+    const targetX = x + w / 2;
+    const targetY = y + h + 6;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(targetX, targetY, 10, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(77, 208, 225, 0.25)";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#4dd0e1";
+    ctx.stroke();
+    ctx.restore();
+
+    // Target completion percentage
+    ctx.fillStyle = "#f5ebe0";
+    ctx.font = "bold 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${pct}%`, x + w / 2, y + h / 2);
   }
 
   renderScrewPump(ctx, pump) {
