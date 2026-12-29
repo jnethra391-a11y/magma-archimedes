@@ -1,18 +1,61 @@
 document.addEventListener("DOMContentLoaded", () => {
   const canvas = document.getElementById("gameCanvas");
   const startOverlay = document.getElementById("start-overlay");
-  const startBtn = document.getElementById("start-btn");
+  const instructionsOverlay = document.getElementById("instructions-overlay");
+  const levelOverlay = document.getElementById("level-overlay");
+
+  const playBtn = document.getElementById("play-btn");
+  const levelSelectBtn = document.getElementById("level-select-btn");
+  const instructionsBtn = document.getElementById("instructions-btn");
+  const instructionsBackBtn = document.getElementById("instructions-back-btn");
+  const levelBackBtn = document.getElementById("level-back-btn");
+  const selectedLevelBadge = document.getElementById("selected-level-badge");
+  const levelCards = document.querySelectorAll(".level-card");
 
   const hudElements = {
     depth: document.getElementById("hud-depth"),
     heat: document.getElementById("hud-heat")
   };
 
+  let selectedLevel = 1;
+
   const game = new MagmaGame(canvas, hudElements);
   game.init();
 
-  startBtn.addEventListener("click", () => {
-    startOverlay.classList.add("hidden");
-    game.start();
+  function showOverlay(overlay) {
+    [startOverlay, instructionsOverlay, levelOverlay].forEach((el) => {
+      el.classList.toggle("hidden", el !== overlay);
+    });
+  }
+
+  playBtn.addEventListener("click", () => {
+    showOverlay(null);
+    game.start(selectedLevel);
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    showOverlay(instructionsOverlay);
+  });
+
+  instructionsBackBtn.addEventListener("click", () => {
+    showOverlay(startOverlay);
+  });
+
+  levelSelectBtn.addEventListener("click", () => {
+    showOverlay(levelOverlay);
+  });
+
+  levelBackBtn.addEventListener("click", () => {
+    showOverlay(startOverlay);
+  });
+
+  levelCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      levelCards.forEach((c) => c.classList.remove("active"));
+      card.classList.add("active");
+      selectedLevel = Number(card.dataset.level) || 1;
+      const levelName = card.dataset.name || `Level ${selectedLevel}`;
+      selectedLevelBadge.textContent = `Selected: Level ${selectedLevel} — ${levelName}`;
+    });
   });
 });

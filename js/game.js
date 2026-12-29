@@ -9,6 +9,7 @@ class MagmaGame {
 
     this.isRunning = false;
     this.isPaused = false;
+    this.currentLevel = 1;
     this.lastTime = 0;
     this.elapsed = 0;
     this.rafId = null;
@@ -57,7 +58,8 @@ class MagmaGame {
     }
   }
 
-  start() {
+  start(level = this.currentLevel) {
+    this.currentLevel = level;
     if (this.isRunning) return;
     this.isRunning = true;
     this.isPaused = false;
