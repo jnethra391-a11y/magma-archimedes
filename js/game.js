@@ -234,6 +234,24 @@ class MagmaGame {
       }
     }
 
+    if (this.currentLevel >= 2) {
+      if (this.elapsed > 2.5 && !this.hasRotatedPump) {
+        this.showHint("l2_select", "Press 1 or 2 (or click a pump) to control Pump #1 and Pump #2 separately!");
+      } else if (this.hasRotatedPump) {
+        this.showHint("l2_lanes", "Left lane feeds the Left Target; right lane feeds the Right Target.");
+      }
+      if (this.basaltVents.some((v) => v.state === "warning")) {
+        this.showHint("l2_vent", "Watch the 3 basalt vents—steer clear when the amber warning ring pulses!");
+      }
+      if (this.cisterns.some((c) => c.fill >= 1) && !this.cisterns.every((c) => c.fill >= 1)) {
+        this.showHint("l2_one_full", "One cistern is full! Switch to the other pump to complete both targets.");
+      }
+      if (this.timeRemaining <= 25 && !this.cisterns.every((c) => c.fill >= 1)) {
+        this.showHint("l2_hurry", "Less than 25 seconds left—focus on the remaining cistern!");
+      }
+      return;
+    }
+
     if (this.elapsed > 3.5 && !this.hasRotatedPump) {
       this.showHint("rotate", "Tip: Hold Space/E near a screw-pump or click & hold on it to rotate clockwise!");
     } else if (this.hasRotatedPump) {

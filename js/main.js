@@ -15,6 +15,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const instructionsBackBtn = document.getElementById("instructions-back-btn");
   const levelBackBtn = document.getElementById("level-back-btn");
   const briefingStartBtn = document.getElementById("briefing-start-btn");
+  const briefingTitle = document.getElementById("briefing-title");
+  const briefingList = document.getElementById("briefing-list");
   const nextLevelBtn = document.getElementById("next-level-btn");
   const restartBtn = document.getElementById("restart-btn");
   const menuBtn = document.getElementById("menu-btn");
@@ -70,9 +72,30 @@ document.addEventListener("DOMContentLoaded", () => {
     showOverlay(startOverlay);
   });
 
+  function openBriefing(level) {
+    if (level === 2) {
+      briefingTitle.textContent = "LEVEL 2 — MANTLE FLOW";
+      briefingList.innerHTML = `
+        <li><strong>1. Control Both Pumps:</strong> Press <code>1</code> or <code>2</code> (then <code>Space</code>/<code>E</code>), or <strong>Click &amp; Hold</strong> on Pump #1 or #2.</li>
+        <li><strong>2. Manage Two Lanes:</strong> The left water lane feeds the Left Target; the right lane feeds the Right Target.</li>
+        <li><strong>3. Fill Both Targets:</strong> Fill both upper cisterns to <code>100%</code> to earn the dual-cistern bonus!</li>
+      `;
+      briefingStartBtn.textContent = "START LEVEL 2";
+    } else {
+      briefingTitle.textContent = "LEVEL 1 — UPPER CRUST";
+      briefingList.innerHTML = `
+        <li><strong>1. Rotate Screw-Pump:</strong> Hold <code>Space</code> / <code>E</code> near a pump, or <strong>Click &amp; Hold</strong> directly on it.</li>
+        <li><strong>2. Move Water:</strong> Rotating clockwise lifts water parcels from the lower channel up the screw.</li>
+        <li><strong>3. Fill the Cistern:</strong> Guide water into the glowing target ring below each upper cistern to score!</li>
+      `;
+      briefingStartBtn.textContent = "START LEVEL 1";
+    }
+    showOverlay(briefingOverlay);
+  }
+
   playBtn.addEventListener("click", () => {
-    if (selectedLevel === 1) {
-      showOverlay(briefingOverlay);
+    if (selectedLevel === 1 || selectedLevel === 2) {
+      openBriefing(selectedLevel);
     } else {
       showOverlay(null);
       game.start(selectedLevel);
@@ -81,7 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   briefingStartBtn.addEventListener("click", () => {
     showOverlay(null);
-    game.start(1);
+    game.start(selectedLevel);
   });
 
   instructionsBtn.addEventListener("click", () => {
