@@ -12,6 +12,9 @@ class MagmaGame {
     this.currentLevel = 1;
     this.score = 0;
     this.timeRemaining = 60;
+    this.shownHints = new Set();
+    this.hintTimer = 0;
+    this.hasRotatedPump = false;
     this.lastTime = 0;
     this.elapsed = 0;
     this.rafId = null;
@@ -150,6 +153,41 @@ class MagmaGame {
     this.rafId = requestAnimationFrame(this.loop);
   }
 
+  showHint(id, message) {
+    if (this.shownHints.has(id) || !this.hud.hintBanner) return;
+    this.shownHints.add(id);
+    this.hud.hintBanner.textContent = message;
+    this.hud.hintBanner.classList.remove("hidden");
+    this.hintTimer = 4.5;
+  }
+
+  updateHints(dt) {
+    if (this.hintTimer > 0) {
+      this.hintTimer -= dt;
+      if (this.hintTimer <= 0 && this.hud.hintBanner) {
+        this.hud.hintBanner.classList.add("hidden");
+      }
+    }
+
+    if (this.elapsed > 3.5 && !this.hasRotatedPump) {
+      this.showHint("rotate", "Tip: Hold Space/E near a screw-pump or click & hold on it to rotate clockwise!");
+    } else if (this.hasRotatedPump) {
+      this.showHint("climbing", "Great! Water parcels are climbing up the screw toward the upper cistern.");
+    }
+
+    if (this.basaltVents.some((v) => v.state === "warning")) {
+      this.showHint("vent", "Heads up! A basalt vent is about to erupt—steer clear of the glowing amber ring.");
+    }
+
+    const avgFill = this.cisterns.reduce((s, c) => s + c.fill, 0) / this.cisterns.length;
+    if (avgFill >= 0.5) {
+      this.showHint("halfway", "Halfway there! Guide water into the glowing target ring below each cistern.");
+    }
+
+    if (this.timeRemaining <= 20 && avgFill < 1) {
+      this.showHint("hurry", "Less than 20 seconds left! Focus on filling the remaining cistern.");
+    }
+  }
   togglePause() {
     this.isPaused = !this.isPaused;
     if (!this.isPaused) {
@@ -209,6 +247,7 @@ class MagmaGame {
       pump.isRotating = mouseRotate || (keyRotate && nearVessel);
 
       if (pump.isRotating) {
+        this.hasRotatedPump = true;
         pump.phase += dt * 8; // Clockwise rotation
         pump.spawnTimer += dt;
         if (pump.spawnTimer >= 0.28) {
@@ -339,6 +378,9 @@ class MagmaGame {
         }
       }
     }
+
+    // Update contextual gameplay hints
+    this.updateHints(dt);
 
     // Countdown timer
     if (this.timeRemaining > 0) {

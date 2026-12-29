@@ -27,6 +27,20 @@
     <main id="canvas-container">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
 
+      <div id="hint-banner" class="hint-banner hidden"></div>
+
+      <div id="briefing-overlay" class="overlay hidden">
+        <div class="menu-card">
+          <h2>LEVEL 1 — UPPER CRUST</h2>
+          <ul class="instructions-list">
+            <li><strong>1. Rotate Screw-Pump:</strong> Hold <code>Space</code> / <code>E</code> near a pump, or <strong>Click &amp; Hold</strong> directly on it.</li>
+            <li><strong>2. Move Water:</strong> Rotating clockwise lifts water parcels from the lower channel up the screw.</li>
+            <li><strong>3. Fill the Cistern:</strong> Guide water into the glowing target ring below each upper cistern to score!</li>
+          </ul>
+          <button id="briefing-start-btn" class="btn btn-primary" type="button">START LEVEL 1</button>
+        </div>
+      </div>
+
       <div id="start-overlay" class="overlay">
         <div class="menu-card">
           <p class="menu-subtitle">VOLCANIC BUOYANCY ADVENTURE</p>

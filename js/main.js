@@ -3,19 +3,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const startOverlay = document.getElementById("start-overlay");
   const instructionsOverlay = document.getElementById("instructions-overlay");
   const levelOverlay = document.getElementById("level-overlay");
+  const briefingOverlay = document.getElementById("briefing-overlay");
 
   const playBtn = document.getElementById("play-btn");
   const levelSelectBtn = document.getElementById("level-select-btn");
   const instructionsBtn = document.getElementById("instructions-btn");
   const instructionsBackBtn = document.getElementById("instructions-back-btn");
   const levelBackBtn = document.getElementById("level-back-btn");
+  const briefingStartBtn = document.getElementById("briefing-start-btn");
   const selectedLevelBadge = document.getElementById("selected-level-badge");
   const levelCards = document.querySelectorAll(".level-card");
 
   const hudElements = {
     score: document.getElementById("hud-score"),
     time: document.getElementById("hud-time"),
-    target: document.getElementById("hud-target")
+    target: document.getElementById("hud-target"),
+    hintBanner: document.getElementById("hint-banner")
   };
 
   let selectedLevel = 1;
@@ -24,14 +27,23 @@ document.addEventListener("DOMContentLoaded", () => {
   game.init();
 
   function showOverlay(overlay) {
-    [startOverlay, instructionsOverlay, levelOverlay].forEach((el) => {
+    [startOverlay, instructionsOverlay, levelOverlay, briefingOverlay].forEach((el) => {
       el.classList.toggle("hidden", el !== overlay);
     });
   }
 
   playBtn.addEventListener("click", () => {
+    if (selectedLevel === 1) {
+      showOverlay(briefingOverlay);
+    } else {
+      showOverlay(null);
+      game.start(selectedLevel);
+    }
+  });
+
+  briefingStartBtn.addEventListener("click", () => {
     showOverlay(null);
-    game.start(selectedLevel);
+    game.start(1);
   });
 
   instructionsBtn.addEventListener("click", () => {
