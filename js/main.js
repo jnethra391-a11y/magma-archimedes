@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const levelOverlay = document.getElementById("level-overlay");
   const briefingOverlay = document.getElementById("briefing-overlay");
   const resultOverlay = document.getElementById("result-overlay");
+  const celebrationLayer = document.getElementById("celebration-layer");
   const resultCard = document.getElementById("result-card");
   const resultTitle = document.getElementById("result-title");
   const resultSummary = document.getElementById("result-summary");
@@ -32,14 +33,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let selectedLevel = 1;
 
+  function spawnCelebration() {
+    celebrationLayer.innerHTML = "";
+    const colors = ["#ff9800", "#ff5722", "#4dd0e1", "#ffd54f", "#80cbc4"];
+    for (let i = 0; i < 28; i++) {
+      const piece = document.createElement("div");
+      piece.className = "confetti-piece";
+      piece.style.left = `${(i * 3.6) % 100}%`;
+      piece.style.backgroundColor = colors[i % colors.length];
+      piece.style.animationDelay = `${(i % 7) * 0.25}s`;
+      celebrationLayer.appendChild(piece);
+    }
+    for (let i = 0; i < 8; i++) {
+      const balloon = document.createElement("div");
+      balloon.className = "balloon";
+      balloon.style.left = `${10 + i * 11}%`;
+      balloon.style.backgroundColor = colors[i % colors.length];
+      balloon.style.animationDelay = `${(i % 4) * 0.45}s`;
+      celebrationLayer.appendChild(balloon);
+    }
+  }
+
   const game = new MagmaGame(canvas, hudElements, (result) => {
     resultCard.classList.remove("celebrate");
+    celebrationLayer.innerHTML = "";
     if (result.won) {
       resultTitle.textContent = `LEVEL ${result.level} COMPLETED!`;
       resultSummary.textContent = `Score: ${result.score} • Time Left: ${Math.ceil(result.timeRemaining)}s`;
-      nextLevelBtn.style.display = "block";
+      nextLevelBtn.style.display = result.level < 2 ? "block" : "none";
       void resultCard.offsetWidth;
       resultCard.classList.add("celebrate");
+      spawnCelebration();
     } else {
       resultTitle.textContent = "TIME'S UP!";
       resultSummary.textContent = `Score: ${result.score} • Cisterns not yet full. Try again!`;
