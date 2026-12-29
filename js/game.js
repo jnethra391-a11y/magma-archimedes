@@ -178,8 +178,9 @@ class MagmaGame {
         { x: 860, y: 410, length: 145, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 }
       ];
       this.basaltVents = [
-        { x: 400, y: this.logicalHeight - 52, width: 36, timer: 0, state: "dormant" },
-        { x: 720, y: this.logicalHeight - 52, width: 36, timer: 4.5, state: "dormant" }
+        { x: 380, y: this.logicalHeight - 52, width: 38, timer: 0, state: "dormant" },
+        { x: 560, y: this.logicalHeight - 52, width: 38, timer: 3.0, state: "dormant" },
+        { x: 740, y: this.logicalHeight - 52, width: 38, timer: 6.0, state: "dormant" }
       ];
     } else {
       this.logicalWidth = 960;
@@ -452,9 +453,10 @@ class MagmaGame {
       }
     }
 
-    // Drift morning volcanic fog patches
+    // Drift morning volcanic fog patches (moderate speed in Level 2)
+    const fogSpeedMult = this.currentLevel >= 2 ? 1.35 : 1;
     for (const fog of this.fogPatches) {
-      fog.x += fog.speed * dt;
+      fog.x += fog.speed * fogSpeedMult * dt;
       if (fog.x - fog.r > this.logicalWidth) {
         fog.x = -fog.r;
       }
