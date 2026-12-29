@@ -41,8 +41,8 @@ class MagmaGame {
     }));
 
     this.screwPumps = [
-      { x: 250, y: 365, length: 120, angle: -0.45, phase: 0, isRotating: false },
-      { x: 690, y: 350, length: 130, angle: -0.4, phase: 0, isRotating: false }
+      { x: 250, y: 365, length: 120, angle: -0.45, phase: 0, isRotating: false, parcels: [], spawnTimer: 0 },
+      { x: 690, y: 350, length: 130, angle: -0.4, phase: 0, isRotating: false, parcels: [], spawnTimer: 0 }
     ];
 
     this.cisterns = [
@@ -192,9 +192,25 @@ class MagmaGame {
 
       if (pump.isRotating) {
         pump.phase += dt * 8; // Clockwise rotation
-        const cistern = this.cisterns[index];
-        if (cistern) {
-          cistern.fill = Math.min(1, cistern.fill + dt * 0.08);
+        pump.spawnTimer += dt;
+        if (pump.spawnTimer >= 0.28) {
+          pump.spawnTimer = 0;
+          pump.parcels.push({ t: 0, r: 5.5 });
+        }
+      }
+
+      // Move water parcels smoothly upward through the screw-pump
+      const cistern = this.cisterns[index];
+      for (let i = pump.parcels.length - 1; i >= 0; i--) {
+        const parcel = pump.parcels[i];
+        if (pump.isRotating) {
+          parcel.t += dt * 0.45;
+        }
+        if (parcel.t >= 1) {
+          pump.parcels.splice(i, 1);
+          if (cistern) {
+            cistern.fill = Math.min(1, cistern.fill + 0.035);
+          }
         }
       }
     });
@@ -392,6 +408,19 @@ class MagmaGame {
       else ctx.lineTo(i, y);
     }
     ctx.stroke();
+
+    // Water parcels moving upward through the screw-pump
+    for (const parcel of pump.parcels) {
+      const px = -pump.length / 2 + 8 + parcel.t * (pump.length - 16);
+      const py = Math.sin(parcel.t * Math.PI * 6 - phase) * 5;
+      ctx.beginPath();
+      ctx.arc(px, py, parcel.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#4dd0e1";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#e0f7fa";
+      ctx.stroke();
+    }
 
     ctx.restore();
   }
