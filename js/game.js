@@ -473,8 +473,14 @@ class MagmaGame {
       this.hud.time.textContent = `${Math.ceil(this.timeRemaining)}s`;
     }
     if (this.hud.target && this.cisterns.length > 0) {
-      const avgFill = this.cisterns.reduce((sum, c) => sum + c.fill, 0) / this.cisterns.length;
-      this.hud.target.textContent = `${Math.round(avgFill * 100)}%`;
+      if (this.currentLevel >= 2 && this.cisterns.length >= 2) {
+        const leftPct = Math.round(this.cisterns[0].fill * 100);
+        const rightPct = Math.round(this.cisterns[1].fill * 100);
+        this.hud.target.textContent = `L: ${leftPct}% | R: ${rightPct}%`;
+      } else {
+        const avgFill = this.cisterns.reduce((sum, c) => sum + c.fill, 0) / this.cisterns.length;
+        this.hud.target.textContent = `${Math.round(avgFill * 100)}%`;
+      }
     }
   }
 
@@ -523,9 +529,10 @@ class MagmaGame {
     this.renderWaterChannels(ctx, w, h);
 
     // 4. Upper cisterns & in-flight target parcels
-    for (const cistern of this.cisterns) {
-      this.renderCistern(ctx, cistern);
-    }
+    this.cisterns.forEach((cistern, index) => {
+      const label = index === 0 ? "LEFT TARGET" : "RIGHT TARGET";
+      this.renderCistern(ctx, cistern, label);
+    });
     for (const cp of this.cisternParcels) {
       ctx.beginPath();
       ctx.arc(cp.x, cp.y, cp.r, 0, Math.PI * 2);
@@ -667,9 +674,15 @@ class MagmaGame {
     }
   }
 
-  renderCistern(ctx, cistern) {
+  renderCistern(ctx, cistern, label = "TARGET") {
     const { x, y, w, h, fill } = cistern;
     const pct = Math.round(fill * 100);
+
+    // Individual target label above cistern
+    ctx.fillStyle = pct >= 100 ? "#4dd0e1" : "#ffe0b2";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`${label}: ${pct}%`, x + w / 2, y - 8);
 
     // Stone/bronze basin
     ctx.fillStyle = "#2b2326";
