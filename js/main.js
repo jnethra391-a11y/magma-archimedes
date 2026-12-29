@@ -81,17 +81,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
   nextLevelBtn.addEventListener("click", () => {
     selectedLevel = Math.min(3, selectedLevel + 1);
-    selectedLevelBadge.textContent = `Selected: Level ${selectedLevel}`;
-    showOverlay(null);
-    game.start(selectedLevel);
+    levelCards.forEach((c) => {
+      c.classList.toggle("active", Number(c.dataset.level) === selectedLevel);
+    });
+    const activeCard = document.querySelector(`.level-card[data-level="${selectedLevel}"]`);
+    const levelName = activeCard?.dataset.name || `Level ${selectedLevel}`;
+    selectedLevelBadge.textContent = `Selected: Level ${selectedLevel} — ${levelName}`;
+    celebrationLayer.innerHTML = "";
+    if (selectedLevel === 1 || selectedLevel === 2) {
+      openBriefing(selectedLevel);
+    } else {
+      showOverlay(null);
+      game.start(selectedLevel);
+    }
   });
 
   restartBtn.addEventListener("click", () => {
+    celebrationLayer.innerHTML = "";
     showOverlay(null);
     game.start(selectedLevel);
   });
 
   menuBtn.addEventListener("click", () => {
+    celebrationLayer.innerHTML = "";
     game.stop();
     showOverlay(startOverlay);
   });
