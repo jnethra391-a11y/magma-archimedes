@@ -414,18 +414,23 @@ class MagmaGame {
       }
     }
 
-    // Continuous animated water parcels in the lower channel (clamped to channel bounds)
-    const channelMinX = 44;
-    const channelMaxX = this.logicalWidth - 44;
+    // Continuous animated water parcels in the lower channel(s)
+    const lanes = this.currentLevel >= 2
+      ? [{ start: 44, end: this.logicalWidth / 2 - 44 }, { start: this.logicalWidth / 2 + 44, end: this.logicalWidth - 44 }]
+      : [{ start: 44, end: this.logicalWidth - 44 }];
+
     this.channelSpawnTimer += dt;
     if (this.channelSpawnTimer >= 0.65) {
       this.channelSpawnTimer = 0;
-      this.channelParcels.push({ x: channelMinX, r: 4.5 });
+      for (const lane of lanes) {
+        this.channelParcels.push({ x: lane.start, r: 4.5, maxEnd: lane.end });
+      }
     }
     for (let i = this.channelParcels.length - 1; i >= 0; i--) {
       const cp = this.channelParcels[i];
-      cp.x = Math.max(channelMinX, cp.x + 75 * dt);
-      if (cp.x >= channelMaxX) {
+      const limit = cp.maxEnd || (this.logicalWidth - 44);
+      cp.x += 75 * dt;
+      if (cp.x >= limit) {
         this.channelParcels.splice(i, 1);
       }
     }
@@ -679,8 +684,6 @@ class MagmaGame {
 
     // Animated water parcels flowing through the lower channel(s)
     for (const cp of this.channelParcels) {
-      const inGap = this.currentLevel >= 2 && cp.x > w / 2 - 40 && cp.x < w / 2 + 40;
-      if (inGap) continue;
       const waveY = channelY + 14 + Math.sin(cp.x * 0.05 + this.elapsed * 3) * 2.5;
       ctx.beginPath();
       ctx.arc(cp.x, waveY, cp.r, 0, Math.PI * 2);
