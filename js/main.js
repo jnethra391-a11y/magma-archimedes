@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   nextLevelBtn.addEventListener("click", () => {
-    selectedLevel = Math.min(3, selectedLevel + 1);
+    selectedLevel = Math.min(2, selectedLevel + 1);
     levelCards.forEach((c) => {
       c.classList.toggle("active", Number(c.dataset.level) === selectedLevel);
     });
