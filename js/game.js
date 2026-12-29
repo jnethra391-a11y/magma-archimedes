@@ -21,6 +21,7 @@ class MagmaGame {
     this.rafId = null;
 
     this.keys = new Set();
+    this.selectedPumpIndex = 0;
     this.mouse = {
       x: this.logicalWidth / 2,
       y: this.logicalHeight / 2,
@@ -79,7 +80,11 @@ class MagmaGame {
     window.addEventListener("resize", this.handleResize);
     window.addEventListener("keydown", (e) => {
       this.keys.add(e.code);
-      if (e.code === "KeyP" || e.code === "Escape") {
+      if (e.code === "Digit1") {
+        this.selectedPumpIndex = 0;
+      } else if (e.code === "Digit2" && this.screwPumps.length > 1) {
+        this.selectedPumpIndex = 1;
+      } else if (e.code === "KeyP" || e.code === "Escape") {
         if (this.isRunning) {
           this.togglePause();
         }
@@ -162,9 +167,8 @@ class MagmaGame {
         { x: 840, y: 74, w: 130, h: 48, fill: 0.2 }
       ];
       this.screwPumps = [
-        { x: 240, y: 420, length: 135, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 0 },
-        { x: 560, y: 310, length: 140, angle: -0.35, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 },
-        { x: 880, y: 420, length: 135, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 }
+        { x: 260, y: 410, length: 145, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 0 },
+        { x: 860, y: 410, length: 145, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 }
       ];
       this.basaltVents = [
         { x: 400, y: this.logicalHeight - 52, width: 36, timer: 0, state: "dormant" },
@@ -292,12 +296,15 @@ class MagmaGame {
     this.vessel.x += dx * this.vessel.speed * dt;
     this.vessel.y += dy * this.vessel.speed * dt;
 
-    // Rotate screw-pump clockwise via keyboard (Space / E) or mouse hold on pump
+    // Rotate selected/clicked screw-pump clockwise independently
     const keyRotate = this.keys.has("Space") || this.keys.has("KeyE");
     this.screwPumps.forEach((pump, index) => {
       const mouseRotate = this.mouse.isDown && this.mouse.activePumpIndex === index;
-      const nearVessel = Math.hypot(this.vessel.x - pump.x, this.vessel.y - pump.y) < 130;
-      pump.isRotating = mouseRotate || (keyRotate && nearVessel);
+      const keySelected = keyRotate && this.selectedPumpIndex === index;
+      if (mouseRotate) {
+        this.selectedPumpIndex = index;
+      }
+      pump.isRotating = mouseRotate || keySelected;
 
       if (pump.isRotating) {
         this.hasRotatedPump = true;
@@ -530,9 +537,9 @@ class MagmaGame {
     }
 
     // 5. Archimedes screw-pumps
-    for (const pump of this.screwPumps) {
-      this.renderScrewPump(ctx, pump);
-    }
+    this.screwPumps.forEach((pump, index) => {
+      this.renderScrewPump(ctx, pump, index === this.selectedPumpIndex, index + 1);
+    });
 
     // 6. Player Archimedes vessel (high-contrast foreground)
     ctx.save();
@@ -708,15 +715,15 @@ class MagmaGame {
     ctx.fillText(`${pct}%`, x + w / 2, y + h / 2);
   }
 
-  renderScrewPump(ctx, pump) {
+  renderScrewPump(ctx, pump, isSelected = false, pumpNumber = 1) {
     ctx.save();
     ctx.translate(pump.x, pump.y);
     ctx.rotate(pump.angle);
 
     // Outer casing
     ctx.fillStyle = "rgba(42, 34, 36, 0.9)";
-    ctx.strokeStyle = pump.isRotating ? "#4dd0e1" : "#c98a4b";
-    ctx.lineWidth = pump.isRotating ? 3 : 2;
+    ctx.strokeStyle = pump.isRotating ? "#4dd0e1" : isSelected ? "#ffb74d" : "#c98a4b";
+    ctx.lineWidth = pump.isRotating || isSelected ? 3 : 2;
     ctx.fillRect(-pump.length / 2, -14, pump.length, 28);
     ctx.strokeRect(-pump.length / 2, -14, pump.length, 28);
 
@@ -749,5 +756,11 @@ class MagmaGame {
     }
 
     ctx.restore();
+
+    // Pump number badge (#1 / #2)
+    ctx.fillStyle = isSelected ? "#ffb74d" : "#b09a94";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`#${pumpNumber}`, pump.x, pump.y + 34);
   }
 }
