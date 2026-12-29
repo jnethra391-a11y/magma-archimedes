@@ -15,6 +15,12 @@ class MagmaGame {
     this.rafId = null;
 
     this.keys = new Set();
+    this.mouse = {
+      x: this.logicalWidth / 2,
+      y: this.logicalHeight / 2,
+      isDown: false,
+      activePumpIndex: -1
+    };
 
     // Sample vessel state for initial rendering
     this.vessel = {
@@ -35,8 +41,8 @@ class MagmaGame {
     }));
 
     this.screwPumps = [
-      { x: 250, y: 365, length: 120, angle: -0.45 },
-      { x: 690, y: 350, length: 130, angle: -0.4 }
+      { x: 250, y: 365, length: 120, angle: -0.45, phase: 0, isRotating: false },
+      { x: 690, y: 350, length: 130, angle: -0.4, phase: 0, isRotating: false }
     ];
 
     this.cisterns = [
@@ -63,7 +69,48 @@ class MagmaGame {
       this.keys.delete(e.code);
     });
 
+    const getCanvasCoords = (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * this.logicalWidth,
+        y: ((e.clientY - rect.top) / rect.height) * this.logicalHeight
+      };
+    };
+
+    this.canvas.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      const pos = getCanvasCoords(e);
+      this.mouse.x = pos.x;
+      this.mouse.y = pos.y;
+      this.mouse.isDown = true;
+      this.mouse.activePumpIndex = this.findPumpAt(pos.x, pos.y);
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!this.mouse.isDown) return;
+      const pos = getCanvasCoords(e);
+      this.mouse.x = pos.x;
+      this.mouse.y = pos.y;
+    });
+
+    window.addEventListener("mouseup", () => {
+      this.mouse.isDown = false;
+      this.mouse.activePumpIndex = -1;
+    });
+
     this.render();
+  }
+
+  findPumpAt(x, y) {
+    for (let i = 0; i < this.screwPumps.length; i++) {
+      const p = this.screwPumps[i];
+      const dx = x - p.x;
+      const dy = y - p.y;
+      if (Math.hypot(dx, dy) <= p.length * 0.55) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   handleResize() {
@@ -122,8 +169,35 @@ class MagmaGame {
       dy *= inv;
     }
 
+    // Mouse steering when holding left button outside a screw-pump
+    if (this.mouse.isDown && this.mouse.activePumpIndex === -1 && dx === 0 && dy === 0) {
+      const mx = this.mouse.x - this.vessel.x;
+      const my = this.mouse.y - this.vessel.y;
+      const dist = Math.hypot(mx, my);
+      if (dist > 6) {
+        dx = mx / dist;
+        dy = my / dist;
+      }
+    }
+
     this.vessel.x += dx * this.vessel.speed * dt;
     this.vessel.y += dy * this.vessel.speed * dt;
+
+    // Rotate screw-pump clockwise via keyboard (Space / E) or mouse hold on pump
+    const keyRotate = this.keys.has("Space") || this.keys.has("KeyE");
+    this.screwPumps.forEach((pump, index) => {
+      const mouseRotate = this.mouse.isDown && this.mouse.activePumpIndex === index;
+      const nearVessel = Math.hypot(this.vessel.x - pump.x, this.vessel.y - pump.y) < 130;
+      pump.isRotating = mouseRotate || (keyRotate && nearVessel);
+
+      if (pump.isRotating) {
+        pump.phase += dt * 8; // Clockwise rotation
+        const cistern = this.cisterns[index];
+        if (cistern) {
+          cistern.fill = Math.min(1, cistern.fill + dt * 0.08);
+        }
+      }
+    });
 
     // Keep vessel within playable lava tube bounds
     const r = this.vessel.radius;
@@ -302,16 +376,16 @@ class MagmaGame {
 
     // Outer casing
     ctx.fillStyle = "rgba(42, 34, 36, 0.9)";
-    ctx.strokeStyle = "#c98a4b";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = pump.isRotating ? "#4dd0e1" : "#c98a4b";
+    ctx.lineWidth = pump.isRotating ? 3 : 2;
     ctx.fillRect(-pump.length / 2, -14, pump.length, 28);
     ctx.strokeRect(-pump.length / 2, -14, pump.length, 28);
 
-    // Rotating Archimedes helix
-    ctx.strokeStyle = "#ffd180";
+    // Rotating Archimedes helix (clockwise)
+    ctx.strokeStyle = pump.isRotating ? "#80deea" : "#ffd180";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    const phase = this.elapsed * 5;
+    const phase = pump.phase;
     for (let i = -pump.length / 2 + 6; i <= pump.length / 2 - 6; i += 4) {
       const y = Math.sin(i * 0.14 - phase) * 9;
       if (i === -pump.length / 2 + 6) ctx.moveTo(i, y);
