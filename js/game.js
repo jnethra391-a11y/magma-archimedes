@@ -10,6 +10,8 @@ class MagmaGame {
     this.isRunning = false;
     this.isPaused = false;
     this.currentLevel = 1;
+    this.score = 0;
+    this.timeRemaining = 60;
     this.lastTime = 0;
     this.elapsed = 0;
     this.rafId = null;
@@ -133,6 +135,8 @@ class MagmaGame {
 
   start(level = this.currentLevel) {
     this.currentLevel = level;
+    this.score = 0;
+    this.timeRemaining = level === 1 ? 60 : 75;
     if (this.isRunning) return;
     this.isRunning = true;
     this.isPaused = false;
@@ -254,6 +258,7 @@ class MagmaGame {
       if (dist <= 10 + cp.r) {
         this.cisternParcels.splice(i, 1);
         cistern.fill = Math.min(1, cistern.fill + 0.05);
+        this.score += 100;
         continue;
       }
 
@@ -312,14 +317,21 @@ class MagmaGame {
       }
     }
 
-    // Update HUD
-    if (this.hud.depth) {
-      const depth = Math.round((this.vessel.y / this.logicalHeight) * 1000);
-      this.hud.depth.textContent = `${depth} m`;
+    // Countdown timer
+    if (this.timeRemaining > 0) {
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     }
-    if (this.hud.heat) {
-      const heat = Math.round((this.vessel.y / this.logicalHeight) * 100);
-      this.hud.heat.textContent = `${heat}%`;
+
+    // Update HUD (score, remaining time, target progress)
+    if (this.hud.score) {
+      this.hud.score.textContent = `${this.score}`;
+    }
+    if (this.hud.time) {
+      this.hud.time.textContent = `${Math.ceil(this.timeRemaining)}s`;
+    }
+    if (this.hud.target && this.cisterns.length > 0) {
+      const avgFill = this.cisterns.reduce((sum, c) => sum + c.fill, 0) / this.cisterns.length;
+      this.hud.target.textContent = `${Math.round(avgFill * 100)}%`;
     }
   }
 

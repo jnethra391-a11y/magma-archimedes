@@ -13,8 +13,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const levelCards = document.querySelectorAll(".level-card");
 
   const hudElements = {
-    depth: document.getElementById("hud-depth"),
-    heat: document.getElementById("hud-heat")
+    score: document.getElementById("hud-score"),
+    time: document.getElementById("hud-time"),
+    target: document.getElementById("hud-target")
   };
 
   let selectedLevel = 1;
