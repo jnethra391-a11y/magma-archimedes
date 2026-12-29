@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const nextLevelBtn = document.getElementById("next-level-btn");
   const restartBtn = document.getElementById("restart-btn");
   const menuBtn = document.getElementById("menu-btn");
+  const pauseBtn = document.getElementById("pause-btn");
   const selectedLevelBadge = document.getElementById("selected-level-badge");
   const levelCards = document.querySelectorAll(".level-card");
 
@@ -105,7 +106,14 @@ document.addEventListener("DOMContentLoaded", () => {
   menuBtn.addEventListener("click", () => {
     celebrationLayer.innerHTML = "";
     game.stop();
+    pauseBtn.textContent = "PAUSE";
     showOverlay(startOverlay);
+  });
+
+  pauseBtn.addEventListener("click", () => {
+    if (!game.isRunning) return;
+    game.togglePause();
+    pauseBtn.textContent = game.isPaused ? "RESUME" : "PAUSE";
   });
 
   function openBriefing(level) {
