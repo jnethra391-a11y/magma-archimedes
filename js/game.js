@@ -71,6 +71,13 @@ class MagmaGame {
       { x: 560, y: this.logicalHeight - 52, width: 36, timer: 4.5, state: "dormant" }
     ];
 
+    // Morning volcanic fog patches (semi-transparent, drifting)
+    this.fogPatches = [
+      { x: 180, y: 240, r: 170, speed: 12, phase: 0 },
+      { x: 520, y: 310, r: 210, speed: 9, phase: 2.1 },
+      { x: 840, y: 230, r: 180, speed: 14, phase: 4.2 }
+    ];
+
     this.handleResize = this.handleResize.bind(this);
     this.loop = this.loop.bind(this);
   }
@@ -440,6 +447,14 @@ class MagmaGame {
       }
     }
 
+    // Drift morning volcanic fog patches
+    for (const fog of this.fogPatches) {
+      fog.x += fog.speed * dt;
+      if (fog.x - fog.r > this.logicalWidth) {
+        fog.x = -fog.r;
+      }
+    }
+
     // Update contextual gameplay hints
     this.updateHints(dt);
 
@@ -547,6 +562,9 @@ class MagmaGame {
     this.screwPumps.forEach((pump, index) => {
       this.renderScrewPump(ctx, pump, index === this.selectedPumpIndex, index + 1);
     });
+
+    // 5b. Morning volcanic fog (subtle, never hides targets or vessel)
+    this.renderVolcanicFog(ctx);
 
     // 6. Player Archimedes vessel (high-contrast foreground)
     ctx.save();
@@ -775,5 +793,18 @@ class MagmaGame {
     ctx.font = "bold 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(`#${pumpNumber}`, pump.x, pump.y + 34);
+  }
+
+  renderVolcanicFog(ctx) {
+    for (const fog of this.fogPatches) {
+      const alpha = 0.18 + 0.14 * (0.5 + 0.5 * Math.sin(this.elapsed * 0.6 + fog.phase));
+      const grad = ctx.createRadialGradient(fog.x, fog.y, fog.r * 0.15, fog.x, fog.y, fog.r);
+      grad.addColorStop(0, `rgba(215, 195, 185, ${alpha})`);
+      grad.addColorStop(1, "rgba(215, 195, 185, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(fog.x, fog.y, fog.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 }
