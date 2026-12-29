@@ -154,11 +154,43 @@ class MagmaGame {
     this.hintTimer = 0;
     if (this.hud.hintBanner) this.hud.hintBanner.classList.add("hidden");
 
+    if (level >= 2) {
+      this.logicalWidth = 1120;
+      this.logicalHeight = 630;
+      this.cisterns = [
+        { x: 150, y: 74, w: 130, h: 48, fill: 0.2 },
+        { x: 840, y: 74, w: 130, h: 48, fill: 0.2 }
+      ];
+      this.screwPumps = [
+        { x: 240, y: 420, length: 135, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 0 },
+        { x: 560, y: 310, length: 140, angle: -0.35, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 },
+        { x: 880, y: 420, length: 135, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 }
+      ];
+      this.basaltVents = [
+        { x: 400, y: this.logicalHeight - 52, width: 36, timer: 0, state: "dormant" },
+        { x: 720, y: this.logicalHeight - 52, width: 36, timer: 4.5, state: "dormant" }
+      ];
+    } else {
+      this.logicalWidth = 960;
+      this.logicalHeight = 540;
+      this.cisterns = [
+        { x: 160, y: 78, w: 120, h: 48, fill: 0.25 },
+        { x: 680, y: 72, w: 130, h: 48, fill: 0.25 }
+      ];
+      this.screwPumps = [
+        { x: 250, y: 365, length: 120, angle: -0.45, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 0 },
+        { x: 690, y: 350, length: 130, angle: -0.4, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 }
+      ];
+      this.basaltVents = [
+        { x: 400, y: this.logicalHeight - 52, width: 36, timer: 0, state: "dormant" },
+        { x: 560, y: this.logicalHeight - 52, width: 36, timer: 4.5, state: "dormant" }
+      ];
+    }
+
+    this.handleResize();
     this.vessel.x = this.logicalWidth / 2;
     this.vessel.y = this.logicalHeight / 2;
-    this.cisterns.forEach((c) => { c.fill = 0.25; });
     this.cisternParcels = [];
-    this.screwPumps.forEach((p) => { p.parcels = []; p.spawnTimer = 0; p.isRotating = false; });
 
     if (this.isRunning) return;
     this.isRunning = true;
@@ -278,7 +310,8 @@ class MagmaGame {
       }
 
       // Move water parcels smoothly upward through the screw-pump
-      const cistern = this.cisterns[index];
+      const targetIdx = pump.targetCistern !== undefined ? pump.targetCistern : index;
+      const cistern = this.cisterns[targetIdx];
       for (let i = pump.parcels.length - 1; i >= 0; i--) {
         const parcel = pump.parcels[i];
         if (pump.isRotating) {
@@ -297,7 +330,7 @@ class MagmaGame {
               x: startX,
               y: startY,
               r: parcel.r,
-              cisternIndex: index
+              cisternIndex: targetIdx
             });
           }
         }
@@ -591,23 +624,31 @@ class MagmaGame {
     const channelY = h - 84;
     const channelH = 26;
 
-    // Channel trough
-    ctx.fillStyle = "rgba(18, 52, 68, 0.85)";
-    ctx.fillRect(40, channelY, w - 80, channelH);
+    const lanes = this.currentLevel >= 2
+      ? [{ start: 40, end: w / 2 - 40 }, { start: w / 2 + 40, end: w - 40 }]
+      : [{ start: 40, end: w - 40 }];
 
-    // Animated water surface
-    ctx.strokeStyle = "#4dd0e1";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (let x = 40; x <= w - 40; x += 16) {
-      const wave = Math.sin(x * 0.05 + this.elapsed * 3) * 3;
-      if (x === 40) ctx.moveTo(x, channelY + 6 + wave);
-      else ctx.lineTo(x, channelY + 6 + wave);
+    for (const lane of lanes) {
+      // Channel trough
+      ctx.fillStyle = "rgba(18, 52, 68, 0.85)";
+      ctx.fillRect(lane.start, channelY, lane.end - lane.start, channelH);
+
+      // Animated water surface
+      ctx.strokeStyle = "#4dd0e1";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let x = lane.start; x <= lane.end; x += 16) {
+        const wave = Math.sin(x * 0.05 + this.elapsed * 3) * 3;
+        if (x === lane.start) ctx.moveTo(x, channelY + 6 + wave);
+        else ctx.lineTo(x, channelY + 6 + wave);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
 
-    // Animated water parcels flowing through the lower channel
+    // Animated water parcels flowing through the lower channel(s)
     for (const cp of this.channelParcels) {
+      const inGap = this.currentLevel >= 2 && cp.x > w / 2 - 40 && cp.x < w / 2 + 40;
+      if (inGap) continue;
       const waveY = channelY + 14 + Math.sin(cp.x * 0.05 + this.elapsed * 3) * 2.5;
       ctx.beginPath();
       ctx.arc(cp.x, waveY, cp.r, 0, Math.PI * 2);
