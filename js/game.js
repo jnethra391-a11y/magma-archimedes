@@ -1,8 +1,9 @@
 class MagmaGame {
-  constructor(canvas, hudElements) {
+  constructor(canvas, hudElements, onGameEnd = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.hud = hudElements;
+    this.onGameEnd = onGameEnd;
 
     this.logicalWidth = 960;
     this.logicalHeight = 540;
@@ -146,11 +147,31 @@ class MagmaGame {
     this.currentLevel = level;
     this.score = 0;
     this.timeRemaining = level === 1 ? 60 : 75;
+    this.elapsed = 0;
+    this.isPaused = false;
+    this.hasRotatedPump = false;
+    this.shownHints.clear();
+    this.hintTimer = 0;
+    if (this.hud.hintBanner) this.hud.hintBanner.classList.add("hidden");
+
+    this.vessel.x = this.logicalWidth / 2;
+    this.vessel.y = this.logicalHeight / 2;
+    this.cisterns.forEach((c) => { c.fill = 0.25; });
+    this.cisternParcels = [];
+    this.screwPumps.forEach((p) => { p.parcels = []; p.spawnTimer = 0; p.isRotating = false; });
+
     if (this.isRunning) return;
     this.isRunning = true;
-    this.isPaused = false;
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this.loop);
+  }
+
+  stop() {
+    this.isRunning = false;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
   }
 
   showHint(id, message) {
@@ -385,6 +406,23 @@ class MagmaGame {
     // Countdown timer
     if (this.timeRemaining > 0) {
       this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+    }
+
+    // Check win/lose conditions
+    const allFull = this.cisterns.every((c) => c.fill >= 1);
+    if (allFull) {
+      this.stop();
+      if (this.onGameEnd) {
+        this.onGameEnd({ won: true, level: this.currentLevel, score: this.score, timeRemaining: this.timeRemaining });
+      }
+      return;
+    }
+    if (this.timeRemaining <= 0) {
+      this.stop();
+      if (this.onGameEnd) {
+        this.onGameEnd({ won: false, level: this.currentLevel, score: this.score, timeRemaining: 0 });
+      }
+      return;
     }
 
     // Update HUD (score, remaining time, target progress)
