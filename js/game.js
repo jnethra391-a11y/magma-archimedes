@@ -60,6 +60,12 @@ class MagmaGame {
 
     this.cisternParcels = [];
 
+    // Slowly cycling basalt vents (dormant -> warning -> active)
+    this.basaltVents = [
+      { x: 400, y: this.logicalHeight - 52, width: 36, timer: 0, state: "dormant" },
+      { x: 560, y: this.logicalHeight - 52, width: 36, timer: 4.5, state: "dormant" }
+    ];
+
     this.handleResize = this.handleResize.bind(this);
     this.loop = this.loop.bind(this);
   }
@@ -317,6 +323,23 @@ class MagmaGame {
       }
     }
 
+    // Update slowly cycling basalt vents (4s dormant -> 2.5s warning -> 2.5s active)
+    for (const vent of this.basaltVents) {
+      vent.timer = (vent.timer + dt) % 9.0;
+      if (vent.timer < 4.0) {
+        vent.state = "dormant";
+      } else if (vent.timer < 6.5) {
+        vent.state = "warning";
+      } else {
+        vent.state = "active";
+        // Gentle upward thermal nudge if vessel is above active vent
+        const inX = Math.abs(this.vessel.x - vent.x) < vent.width * 0.7 + this.vessel.radius;
+        if (inX && this.vessel.y > 140) {
+          this.vessel.y -= 110 * dt;
+        }
+      }
+    }
+
     // Countdown timer
     if (this.timeRemaining > 0) {
       this.timeRemaining = Math.max(0, this.timeRemaining - dt);
@@ -370,8 +393,11 @@ class MagmaGame {
       ctx.fill();
     }
 
-    // 2. Basalt rock ceiling & floor
+    // 2. Basalt rock ceiling & floor + basalt vents
     this.renderBasaltRocks(ctx, w, h);
+    for (const vent of this.basaltVents) {
+      this.renderBasaltVent(ctx, vent);
+    }
 
     // 3. Underground water channels
     this.renderWaterChannels(ctx, w, h);
@@ -451,6 +477,34 @@ class MagmaGame {
     ctx.strokeStyle = "#4d2c24";
     ctx.lineWidth = 2;
     ctx.stroke();
+  }
+
+  renderBasaltVent(ctx, vent) {
+    const { x, y, width, state } = vent;
+    const halfW = width / 2;
+
+    // Vent base
+    ctx.fillStyle = "#2b2123";
+    ctx.strokeStyle = state === "warning" ? "#ffb74d" : state === "active" ? "#ff5722" : "#4d383b";
+    ctx.lineWidth = 2;
+    ctx.fillRect(x - halfW, y - 6, width, 12);
+    ctx.strokeRect(x - halfW, y - 6, width, 12);
+
+    if (state === "warning") {
+      // Clear pulsing warning indicator
+      const pulse = 0.45 + 0.4 * Math.sin(this.elapsed * 10);
+      ctx.fillStyle = `rgba(255, 183, 77, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(x, y - 16, 8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (state === "active") {
+      // Gentle thermal plume
+      const plumeGrad = ctx.createLinearGradient(x, y - 6, x, y - 180);
+      plumeGrad.addColorStop(0, "rgba(255, 87, 34, 0.7)");
+      plumeGrad.addColorStop(1, "rgba(255, 152, 0, 0)");
+      ctx.fillStyle = plumeGrad;
+      ctx.fillRect(x - halfW * 0.65, y - 180, width * 0.65, 174);
+    }
   }
 
   renderWaterChannels(ctx, w, h) {
