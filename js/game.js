@@ -253,6 +253,20 @@ class MagmaGame {
       this.showHint("hurry", "Less than 20 seconds left! Focus on filling the remaining cistern.");
     }
   }
+  saveProgress() {
+    try {
+      const data = {
+        level: this.currentLevel,
+        score: this.score,
+        timeRemaining: Math.ceil(this.timeRemaining),
+        cisternFills: this.cisterns.map((c) => Math.round(c.fill * 100))
+      };
+      localStorage.setItem("magmaArchimedesProgress", JSON.stringify(data));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }
+
   togglePause() {
     this.isPaused = !this.isPaused;
     if (!this.isPaused) {
@@ -371,8 +385,13 @@ class MagmaGame {
 
       if (dist <= 10 + cp.r) {
         this.cisternParcels.splice(i, 1);
+        const wasFull = cistern.fill >= 1;
         cistern.fill = Math.min(1, cistern.fill + 0.05);
         this.score += 100;
+        if (!wasFull && cistern.fill >= 1) {
+          this.score += 250; // Cistern completion bonus
+        }
+        this.saveProgress();
         continue;
       }
 
@@ -473,6 +492,10 @@ class MagmaGame {
     // Check win/lose conditions
     const allFull = this.cisterns.every((c) => c.fill >= 1);
     if (allFull) {
+      if (this.currentLevel >= 2) {
+        this.score += 500 + Math.ceil(this.timeRemaining) * 10;
+      }
+      this.saveProgress();
       this.stop();
       if (this.onGameEnd) {
         this.onGameEnd({ won: true, level: this.currentLevel, score: this.score, timeRemaining: this.timeRemaining });
