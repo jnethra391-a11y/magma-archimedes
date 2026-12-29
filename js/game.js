@@ -158,7 +158,7 @@ class MagmaGame {
   start(level = this.currentLevel) {
     this.currentLevel = level;
     this.score = 0;
-    this.timeRemaining = level === 1 ? 60 : 75;
+    this.timeRemaining = level === 1 ? 60 : 90;
     this.elapsed = 0;
     this.isPaused = false;
     this.hasRotatedPump = false;
@@ -170,8 +170,8 @@ class MagmaGame {
       this.logicalWidth = 1120;
       this.logicalHeight = 630;
       this.cisterns = [
-        { x: 150, y: 74, w: 130, h: 48, fill: 0.2 },
-        { x: 840, y: 74, w: 130, h: 48, fill: 0.2 }
+        { x: 150, y: 74, w: 130, h: 48, fill: 0.3 },
+        { x: 840, y: 74, w: 130, h: 48, fill: 0.3 }
       ];
       this.screwPumps = [
         { x: 260, y: 410, length: 145, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 0 },
@@ -350,7 +350,8 @@ class MagmaGame {
         this.hasRotatedPump = true;
         pump.phase += dt * 8; // Clockwise rotation
         pump.spawnTimer += dt;
-        if (pump.spawnTimer >= 0.28) {
+        const pumpSpawnInterval = this.currentLevel >= 2 ? 0.22 : 0.28;
+        if (pump.spawnTimer >= pumpSpawnInterval) {
           pump.spawnTimer = 0;
           pump.parcels.push({ t: 0, r: 5.5 });
         }
@@ -404,7 +405,8 @@ class MagmaGame {
       if (dist <= 10 + cp.r) {
         this.cisternParcels.splice(i, 1);
         const wasFull = cistern.fill >= 1;
-        cistern.fill = Math.min(1, cistern.fill + 0.05);
+        const fillGain = this.currentLevel >= 2 ? 0.06 : 0.05;
+        cistern.fill = Math.min(1, cistern.fill + fillGain);
         this.score += 100;
         if (!wasFull && cistern.fill >= 1) {
           this.score += 250; // Cistern completion bonus
@@ -458,7 +460,8 @@ class MagmaGame {
       : [{ start: 44, end: this.logicalWidth - 44 }];
 
     this.channelSpawnTimer += dt;
-    if (this.channelSpawnTimer >= 0.65) {
+    const channelInterval = this.currentLevel >= 2 ? 0.4 : 0.65;
+    if (this.channelSpawnTimer >= channelInterval) {
       this.channelSpawnTimer = 0;
       for (const lane of lanes) {
         this.channelParcels.push({ x: lane.start, r: 4.5, maxEnd: lane.end });
@@ -473,12 +476,15 @@ class MagmaGame {
       }
     }
 
-    // Update slowly cycling basalt vents (4s dormant -> 2.5s warning -> 2.5s active)
+    // Update slowly cycling basalt vents (slower cycle in Level 2 for fair reaction time)
+    const cycleLen = this.currentLevel >= 2 ? 11.0 : 9.0;
+    const dormantEnd = this.currentLevel >= 2 ? 5.5 : 4.0;
+    const warningEnd = this.currentLevel >= 2 ? 8.5 : 6.5;
     for (const vent of this.basaltVents) {
-      vent.timer = (vent.timer + dt) % 9.0;
-      if (vent.timer < 4.0) {
+      vent.timer = (vent.timer + dt) % cycleLen;
+      if (vent.timer < dormantEnd) {
         vent.state = "dormant";
-      } else if (vent.timer < 6.5) {
+      } else if (vent.timer < warningEnd) {
         vent.state = "warning";
       } else {
         vent.state = "active";
