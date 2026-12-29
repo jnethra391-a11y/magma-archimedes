@@ -45,6 +45,12 @@ class MagmaGame {
       { x: 690, y: 350, length: 130, angle: -0.4, phase: 0, isRotating: false, parcels: [], spawnTimer: 0 }
     ];
 
+    this.channelParcels = Array.from({ length: 14 }, (_, i) => ({
+      x: 48 + i * 64,
+      r: 4.5
+    }));
+    this.channelSpawnTimer = 0;
+
     this.cisterns = [
       { x: 160, y: 78, w: 120, h: 48, fill: 0.65 },
       { x: 680, y: 72, w: 130, h: 48, fill: 0.8 }
@@ -230,6 +236,20 @@ class MagmaGame {
       }
     }
 
+    // Continuous animated water parcels in the lower channel
+    this.channelSpawnTimer += dt;
+    if (this.channelSpawnTimer >= 0.65) {
+      this.channelSpawnTimer = 0;
+      this.channelParcels.push({ x: 44, r: 4.5 });
+    }
+    for (let i = this.channelParcels.length - 1; i >= 0; i--) {
+      const cp = this.channelParcels[i];
+      cp.x += 75 * dt;
+      if (cp.x > this.logicalWidth - 44) {
+        this.channelParcels.splice(i, 1);
+      }
+    }
+
     // Update HUD
     if (this.hud.depth) {
       const depth = Math.round((this.vessel.y / this.logicalHeight) * 1000);
@@ -368,6 +388,18 @@ class MagmaGame {
       else ctx.lineTo(x, channelY + 6 + wave);
     }
     ctx.stroke();
+
+    // Animated water parcels flowing through the lower channel
+    for (const cp of this.channelParcels) {
+      const waveY = channelY + 14 + Math.sin(cp.x * 0.05 + this.elapsed * 3) * 2.5;
+      ctx.beginPath();
+      ctx.arc(cp.x, waveY, cp.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#4dd0e1";
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "#e0f7fa";
+      ctx.stroke();
+    }
   }
 
   renderCistern(ctx, cistern) {
