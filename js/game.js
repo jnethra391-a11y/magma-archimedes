@@ -91,6 +91,8 @@ class MagmaGame {
         this.selectedPumpIndex = 0;
       } else if (e.code === "Digit2" && this.screwPumps.length > 1) {
         this.selectedPumpIndex = 1;
+      } else if (e.code === "Digit3" && this.screwPumps.length > 2) {
+        this.selectedPumpIndex = 2;
       } else if (e.code === "KeyP" || e.code === "Escape") {
         if (this.isRunning) {
           this.togglePause();
@@ -171,11 +173,13 @@ class MagmaGame {
       this.logicalHeight = 630;
       this.cisterns = [
         { x: 150, y: 74, w: 130, h: 48, fill: 0.3 },
+        { x: 495, y: 74, w: 130, h: 48, fill: 0.3 },
         { x: 840, y: 74, w: 130, h: 48, fill: 0.3 }
       ];
       this.screwPumps = [
         { x: 260, y: 410, length: 145, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 0 },
-        { x: 860, y: 410, length: 145, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 }
+        { x: 560, y: 390, length: 140, angle: -0.45, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 1 },
+        { x: 860, y: 410, length: 145, angle: -0.5, phase: 0, isRotating: false, parcels: [], spawnTimer: 0, targetCistern: 2 }
       ];
       this.basaltVents = [
         { x: 380, y: this.logicalHeight - 52, width: 38, timer: 0, state: "dormant" },
@@ -542,10 +546,11 @@ class MagmaGame {
       this.hud.time.textContent = `${Math.ceil(this.timeRemaining)}s`;
     }
     if (this.hud.target && this.cisterns.length > 0) {
-      if (this.currentLevel >= 2 && this.cisterns.length >= 2) {
-        const leftPct = Math.round(this.cisterns[0].fill * 100);
-        const rightPct = Math.round(this.cisterns[1].fill * 100);
-        this.hud.target.textContent = `L: ${leftPct}% | R: ${rightPct}%`;
+      if (this.currentLevel >= 2 && this.cisterns.length >= 3) {
+        const l = Math.round(this.cisterns[0].fill * 100);
+        const c = Math.round(this.cisterns[1].fill * 100);
+        const r = Math.round(this.cisterns[2].fill * 100);
+        this.hud.target.textContent = `L:${l}% C:${c}% R:${r}%`;
       } else {
         const avgFill = this.cisterns.reduce((sum, c) => sum + c.fill, 0) / this.cisterns.length;
         this.hud.target.textContent = `${Math.round(avgFill * 100)}%`;
@@ -599,7 +604,9 @@ class MagmaGame {
 
     // 4. Upper cisterns & in-flight target parcels
     this.cisterns.forEach((cistern, index) => {
-      const label = index === 0 ? "LEFT TARGET" : "RIGHT TARGET";
+      const label = this.cisterns.length === 3
+        ? ["LEFT TARGET", "CENTER TARGET", "RIGHT TARGET"][index]
+        : index === 0 ? "LEFT TARGET" : "RIGHT TARGET";
       this.renderCistern(ctx, cistern, label);
     });
     for (const cp of this.cisternParcels) {
