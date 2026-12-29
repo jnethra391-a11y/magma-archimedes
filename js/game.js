@@ -234,7 +234,9 @@ class MagmaGame {
       }
     });
 
-    // Move parcels into the cistern target area to increase filling progress
+    // Move parcels into the cistern target area with solid-object collision handling
+    const minTubeY = 58;
+    const maxTubeY = this.logicalHeight - 58;
     for (let i = this.cisternParcels.length - 1; i >= 0; i--) {
       const cp = this.cisternParcels[i];
       const cistern = this.cisterns[cp.cisternIndex];
@@ -242,19 +244,41 @@ class MagmaGame {
         this.cisternParcels.splice(i, 1);
         continue;
       }
+
       const targetX = cistern.x + cistern.w / 2;
       const targetY = cistern.y + cistern.h + 6;
       const dx = targetX - cp.x;
       const dy = targetY - cp.y;
       const dist = Math.hypot(dx, dy);
-      if (dist <= 10) {
+
+      if (dist <= 10 + cp.r) {
         this.cisternParcels.splice(i, 1);
         cistern.fill = Math.min(1, cistern.fill + 0.05);
-      } else {
-        const speed = 220;
-        cp.x += (dx / dist) * speed * dt;
-        cp.y += (dy / dist) * speed * dt;
+        continue;
       }
+
+      const speed = 220;
+      let vx = (dx / dist) * speed;
+      let vy = (dy / dist) * speed;
+
+      // Deflect smoothly around the player vessel so parcels never pass through or get stuck
+      const vdx = cp.x - this.vessel.x;
+      const vdy = cp.y - this.vessel.y;
+      const vDist = Math.hypot(vdx, vdy);
+      const minSep = this.vessel.radius + cp.r + 2;
+      if (vDist > 0 && vDist < minSep) {
+        const nx = vdx / vDist;
+        const ny = vdy / vDist;
+        cp.x = this.vessel.x + nx * minSep;
+        cp.y = this.vessel.y + ny * minSep;
+      }
+
+      cp.x += vx * dt;
+      cp.y += vy * dt;
+
+      // Keep parcel inside basalt ceiling/floor bounds
+      cp.x = Math.max(cp.r, Math.min(this.logicalWidth - cp.r, cp.x));
+      cp.y = Math.max(minTubeY + cp.r, Math.min(maxTubeY - cp.r, cp.y));
     }
 
     // Keep vessel within playable lava tube bounds
@@ -272,16 +296,18 @@ class MagmaGame {
       }
     }
 
-    // Continuous animated water parcels in the lower channel
+    // Continuous animated water parcels in the lower channel (clamped to channel bounds)
+    const channelMinX = 44;
+    const channelMaxX = this.logicalWidth - 44;
     this.channelSpawnTimer += dt;
     if (this.channelSpawnTimer >= 0.65) {
       this.channelSpawnTimer = 0;
-      this.channelParcels.push({ x: 44, r: 4.5 });
+      this.channelParcels.push({ x: channelMinX, r: 4.5 });
     }
     for (let i = this.channelParcels.length - 1; i >= 0; i--) {
       const cp = this.channelParcels[i];
-      cp.x += 75 * dt;
-      if (cp.x > this.logicalWidth - 44) {
+      cp.x = Math.max(channelMinX, cp.x + 75 * dt);
+      if (cp.x >= channelMaxX) {
         this.channelParcels.splice(i, 1);
       }
     }
@@ -519,10 +545,13 @@ class MagmaGame {
     }
     ctx.stroke();
 
-    // Water parcels moving upward through the screw-pump
+    // Water parcels moving upward through the screw-pump (clamped inside pump casing)
+    const maxRadialOffset = 14 - 2;
     for (const parcel of pump.parcels) {
-      const px = -pump.length / 2 + 8 + parcel.t * (pump.length - 16);
-      const py = Math.sin(parcel.t * Math.PI * 6 - phase) * 5;
+      const clampedT = Math.max(0, Math.min(1, parcel.t));
+      const px = -pump.length / 2 + 8 + clampedT * (pump.length - 16);
+      const rawPy = Math.sin(clampedT * Math.PI * 6 - phase) * 5;
+      const py = Math.max(-maxRadialOffset + parcel.r, Math.min(maxRadialOffset - parcel.r, rawPy));
       ctx.beginPath();
       ctx.arc(px, py, parcel.r, 0, Math.PI * 2);
       ctx.fillStyle = "#4dd0e1";
