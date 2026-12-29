@@ -26,6 +26,24 @@ class MagmaGame {
       speed: 240
     };
 
+    // Environment layout data
+    this.embers = Array.from({ length: 24 }, (_, i) => ({
+      x: (i * 43) % this.logicalWidth,
+      y: (i * 29) % this.logicalHeight,
+      r: 1.5 + (i % 3),
+      speed: 18 + (i % 4) * 10
+    }));
+
+    this.screwPumps = [
+      { x: 250, y: 365, length: 120, angle: -0.45 },
+      { x: 690, y: 350, length: 130, angle: -0.4 }
+    ];
+
+    this.cisterns = [
+      { x: 160, y: 78, w: 120, h: 48, fill: 0.65 },
+      { x: 680, y: 72, w: 130, h: 48, fill: 0.8 }
+    ];
+
     this.handleResize = this.handleResize.bind(this);
     this.loop = this.loop.bind(this);
   }
@@ -107,10 +125,20 @@ class MagmaGame {
     this.vessel.x += dx * this.vessel.speed * dt;
     this.vessel.y += dy * this.vessel.speed * dt;
 
-    // Keep vessel within canvas bounds
+    // Keep vessel within playable lava tube bounds
     const r = this.vessel.radius;
+    const minY = 64 + r;
+    const maxY = this.logicalHeight - 64 - r;
     this.vessel.x = Math.max(r, Math.min(this.logicalWidth - r, this.vessel.x));
-    this.vessel.y = Math.max(r, Math.min(this.logicalHeight - r, this.vessel.y));
+    this.vessel.y = Math.max(minY, Math.min(maxY, this.vessel.y));
+
+    // Animate rising embers
+    for (const ember of this.embers) {
+      ember.y -= ember.speed * dt;
+      if (ember.y < -10) {
+        ember.y = this.logicalHeight + 10;
+      }
+    }
 
     // Update HUD
     if (this.hud.depth) {
@@ -128,35 +156,63 @@ class MagmaGame {
     const w = this.logicalWidth;
     const h = this.logicalHeight;
 
-    // Volcanic background gradient
+    // 1. Glowing lava background
     const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, "#1c0e12");
-    bgGrad.addColorStop(0.6, "#2d110e");
-    bgGrad.addColorStop(1, "#5c1908");
+    bgGrad.addColorStop(0, "#14090c");
+    bgGrad.addColorStop(0.55, "#2b0f0c");
+    bgGrad.addColorStop(1, "#6b1d07");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle magma surface wave at the bottom
-    ctx.fillStyle = "rgba(255, 87, 34, 0.28)";
+    // Distant glowing lava veins
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 94, 0, 0.22)";
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (let x = 0; x <= w; x += 24) {
-      const waveY = h - 48 + Math.sin(x * 0.02 + this.elapsed * 2) * 8;
-      ctx.lineTo(x, waveY);
-    }
-    ctx.lineTo(w, h);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(110, 0);
+    ctx.quadraticCurveTo(150, 220, 120, h);
+    ctx.moveTo(520, 0);
+    ctx.quadraticCurveTo(490, 260, 540, h);
+    ctx.moveTo(840, 0);
+    ctx.quadraticCurveTo(810, 200, 860, h);
+    ctx.stroke();
+    ctx.restore();
 
-    // Render Archimedes vessel
+    // Rising embers
+    ctx.fillStyle = "rgba(255, 167, 38, 0.55)";
+    for (const ember of this.embers) {
+      ctx.beginPath();
+      ctx.arc(ember.x, ember.y, ember.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Basalt rock ceiling & floor
+    this.renderBasaltRocks(ctx, w, h);
+
+    // 3. Underground water channels
+    this.renderWaterChannels(ctx, w, h);
+
+    // 4. Upper cisterns
+    for (const cistern of this.cisterns) {
+      this.renderCistern(ctx, cistern);
+    }
+
+    // 5. Archimedes screw-pumps
+    for (const pump of this.screwPumps) {
+      this.renderScrewPump(ctx, pump);
+    }
+
+    // 6. Player Archimedes vessel (high-contrast foreground)
     ctx.save();
     ctx.translate(this.vessel.x, this.vessel.y);
+    ctx.shadowColor = "rgba(255, 183, 77, 0.7)";
+    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.arc(0, 0, this.vessel.radius, 0, Math.PI * 2);
     ctx.fillStyle = "#ff9800";
     ctx.fill();
     ctx.lineWidth = 3;
-    ctx.strokeStyle = "#ffe0b2";
+    ctx.strokeStyle = "#fff3e0";
     ctx.stroke();
     ctx.restore();
 
@@ -170,5 +226,99 @@ class MagmaGame {
       ctx.textBaseline = "middle";
       ctx.fillText("PAUSED", w / 2, h / 2);
     }
+  }
+
+  renderBasaltRocks(ctx, w, h) {
+    // Ceiling basalt
+    ctx.fillStyle = "#1b1719";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let x = 0; x <= w; x += 48) {
+      const y = 44 + Math.sin(x * 0.04) * 14 + (x % 96 === 0 ? 8 : 0);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#3a2e32";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Floor basalt
+    ctx.fillStyle = "#1b1719";
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 48) {
+      const y = h - 46 - Math.cos(x * 0.035) * 12;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#4d2c24";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  renderWaterChannels(ctx, w, h) {
+    const channelY = h - 84;
+    const channelH = 26;
+
+    // Channel trough
+    ctx.fillStyle = "rgba(18, 52, 68, 0.85)";
+    ctx.fillRect(40, channelY, w - 80, channelH);
+
+    // Animated water surface
+    ctx.strokeStyle = "#4dd0e1";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let x = 40; x <= w - 40; x += 16) {
+      const wave = Math.sin(x * 0.05 + this.elapsed * 3) * 3;
+      if (x === 40) ctx.moveTo(x, channelY + 6 + wave);
+      else ctx.lineTo(x, channelY + 6 + wave);
+    }
+    ctx.stroke();
+  }
+
+  renderCistern(ctx, cistern) {
+    const { x, y, w, h, fill } = cistern;
+    // Stone/bronze basin
+    ctx.fillStyle = "#2b2326";
+    ctx.strokeStyle = "#d49b54";
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+
+    // Water inside cistern
+    const waterH = (h - 8) * fill;
+    ctx.fillStyle = "rgba(38, 198, 218, 0.78)";
+    ctx.fillRect(x + 4, y + h - 4 - waterH, w - 8, waterH);
+  }
+
+  renderScrewPump(ctx, pump) {
+    ctx.save();
+    ctx.translate(pump.x, pump.y);
+    ctx.rotate(pump.angle);
+
+    // Outer casing
+    ctx.fillStyle = "rgba(42, 34, 36, 0.9)";
+    ctx.strokeStyle = "#c98a4b";
+    ctx.lineWidth = 2;
+    ctx.fillRect(-pump.length / 2, -14, pump.length, 28);
+    ctx.strokeRect(-pump.length / 2, -14, pump.length, 28);
+
+    // Rotating Archimedes helix
+    ctx.strokeStyle = "#ffd180";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    const phase = this.elapsed * 5;
+    for (let i = -pump.length / 2 + 6; i <= pump.length / 2 - 6; i += 4) {
+      const y = Math.sin(i * 0.14 - phase) * 9;
+      if (i === -pump.length / 2 + 6) ctx.moveTo(i, y);
+      else ctx.lineTo(i, y);
+    }
+    ctx.stroke();
+
+    ctx.restore();
   }
 }
